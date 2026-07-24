@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connect Four</title>
+<style>
+  :root {
+    --bg-grad-1: #1e3c72;
+    --bg-grad-2: #2a5298;
+    --board-color: #1a4fa0;
+    --board-shadow: rgba(0,0,0,0.4);
+    --slot-color: #0d1b2a;
+    --panel-bg: rgba(255,255,255,0.08);
+    --panel-border: rgba(255,255,255,0.15);
+    --text-color: #f0f4f8;
+    --muted-text: #b9c6d6;
+    --accent: #ffcc00;
+    --red-1: #ff5f5f;
+    --red-2: #c31c1c;
+    --yellow-1: #ffe066;
+    --yellow-2: #e0a800;
+    --btn-bg: #ffcc00;
+    --btn-text: #1e3c72;
+  }
+
+  [data-theme="light"] {
+    --bg-grad-1: #dfe9f3;
+    --bg-grad-2: #ffffff;
+    --board-color: #3f7fd6;
+    --board-shadow: rgba(0,0,0,0.2);
+    --slot-color: #eef3f9;
+    --panel-bg: rgba(255,255,255,0.7);
+    --panel-border: rgba(0,0,0,0.08);
+    --text-color: #1b2735;
+    --muted-text: #4a5b70;
+    --accent: #d68f00;
+    --btn-bg: #3f7fd6;
+    --btn-text: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+    color: var(--text-color);
+    transition: background 0.4s ease, color 0.4s ease;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h1 {
+    font-size: clamp(22px, 5vw, 32px);
+    margin: 0;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 6px var(--board-shadow);
+  }
+
+  .icon-btn {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text-color);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+    backdrop-filter: blur(6px);
+  }
+  .icon-btn:hover { transform: translateY(-2px); background: var(--panel-border); }
+  .icon-btn:active { transform: translateY(0); }
+
+  .status-panel {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 12px 18px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px var(--board-shadow);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .turn-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .turn-disc {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: inset 0 -3px 5px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.3);
+    transition: background 0.3s ease;
+  }
+
+  .scores {
+    display: flex;
+    gap: 16px;
+    font-size: 14px;
+    color: var(--muted-text);
+  }
+  .scores span { font-weight: 700; color: var(--text-color); }
+
+  .move-counter {
+    font-size: 14px;
+    color: var(--muted-text);
+  }
+
+  .board-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .board {
+    position: relative;
+    background: linear-gradient(160deg, var(--board-color), var(--board-color));
+    border-radius: 18px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: 8px;
+    box-shadow: 0 12px 28px var(--board-shadow), inset 0 2px 6px rgba(255,255,255,0.15);
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 7 / 6;
+    transition: background 0.4s ease;
+  }
+
+  .col-hover-layer {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    pointer-events: none;
+  }
+
+  .col-hover {
+    border-radius: 12px;
+    transition: background 0.15s ease;
+  }
+
+  .col-hover.active {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .cell {
+    position: relative;
+    background: var(--slot-color);
+    border-radius: 50%;
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    cursor: pointer;
+  }
+
+  .disc {
+    width: 86%;
+    height: 86%;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,0.35), 0 3px 6px rgba(0,0,0,0.4);
+  }
+
+  .disc.red {
+    background: radial-gradient(circle at 35% 30%, var(--red-1), var(--red-2));
+  }
+
+  .disc.yellow {
+    background: radial-gradient(circle at 35% 30%, var(--yellow-1), var(--yellow-2));
+  }
+
+  @keyframes dropIn {
+    0% { transform: translateY(-320px); }
+    70% { transform: translateY(10px); }
+    85% { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  .disc.dropping {
+    animation: dropIn 0.5s cubic-bezier(0.5, 0.05, 0.5, 0.95);
+  }
+
+  @keyframes winPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.12); filter: brightness(1.4); }
+  }
+
+  .disc.win {
+    animation: winPulse 0.9s ease-in-out infinite;
+    box-shadow: 0 0 16px 4px var(--accent), inset 0 -4px 8px rgba(0,0,0,0.35);
+  }
+
+  .message-banner {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(20px, 6vw, 30px);
+    font-weight: 800;
+    min-height: 42px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 3px 10px var(--board-shadow);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .message-banner.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    padding: 12px 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 14px var(--board-shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 18px var(--board-shadow); }
+  .btn:active { transform: translateY(0); }
+
+  footer {
+    color: var(--muted-text);
+    font-size: 12px;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 420px) {
+    .status-panel { flex-direction: column; align-items: flex-start; }
+    .scores { width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🔴 Connect Four 🟡</h1>
+    <button class="icon-btn" id="themeToggle" title="Toggle dark/light mode" aria-label="Toggle theme">🌙</button>
+  </header>
+
+  <div class="status-panel">
+    <div class="turn-indicator">
+      <div class="turn-disc" id="turnDisc"></div>
+      <span id="turnText">Red's Turn</span>
+    </div>
+    <div class="move-counter">Moves: <span id="moveCount">0</span></div>
+    <div class="scores">
+      <div>Red: <span id="scoreRed">0</span></div>
+      <div>Yellow: <span id="scoreYellow">0</span></div>
+      <div>Draws: <span id="scoreDraw">0</span></div>
+    </div>
+  </div>
+
+  <div class="message-banner" id="messageBanner"></div>
+
+  <div class="board-wrapper">
+    <div class="board" id="board" tabindex="0"></div>
+    <div class="col-hover-layer" id="colHoverLayer"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="restartBtn">🔄 New Game</button>
+    <button class="btn" id="resetScoresBtn">🗑️ Reset Scores</button>
+    <button class="btn" id="soundToggle">🔊 Sound: On</button>
+  </div>
+
+  <footer>Use ← → to move, Enter/Space to drop. Click a column to play.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Constants ----------
+  const ROWS = 6;
+  const COLS = 7;
+  const EMPTY = 0;
+  const RED = 1;
+  const YELLOW = 2;
+
+  // ---------- State ----------
+  let board = [];          // 2D array [row][col] -> EMPTY, RED, YELLOW
+  let currentPlayer = RED;
+  let gameOver = false;
+  let moveCount = 0;
+  let selectedCol = 3;     // for keyboard navigation
+  let soundOn = true;
+  let scores = { red: 0, yellow: 0, draw: 0 };
+
+  // ---------- DOM references ----------
+  const boardEl = document.getElementById('board');
+  const colHoverLayer = document.getElementById('colHoverLayer');
+  const turnTextEl = document.getElementById('turnText');
+  const turnDiscEl = document.getElementById('turnDisc');
+  const moveCountEl = document.getElementById('moveCount');
+  const messageBannerEl = document.getElementById('messageBanner');
+  const scoreRedEl = document.getElementById('scoreRed');
+  const scoreYellowEl = document.getElementById('scoreYellow');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+  const restartBtn = document.getElementById('restartBtn');
+  const resetScoresBtn = document.getElementById('resetScoresBtn');
+  const themeToggle = document.getElementById('themeToggle');
+  const soundToggleBtn = document.getElementById('soundToggle');
+
+  // ---------- Audio (generated via Web Audio API, no files) ----------
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type, volume) {
+    if (!soundOn) return;
+    try {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      gain.gain.value = volume || 0.15;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) { /* audio not available; fail silently */ }
+  }
+
+  function playDropSound() { playTone(220, 0.18, 'triangle', 0.2); }
+  function playWinSound() {
+    // simple ascending arpeggio for celebration
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      setTimeout(() => playTone(freq, 0.25, 'square', 0.15), i * 120);
+    });
+  }
+  function playDrawSound() { playTone(180, 0.4, 'sawtooth', 0.15); }
+  function playInvalidSound() { playTone(110, 0.15, 'square', 0.1); }
+
+  // ---------- Board Creation ----------
+  function createBoard() {
+    board = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < COLS; c++) row.push(EMPTY);
+      board.push(row);
+    }
+  }
+
+  // Build the DOM grid once; cells are reused across the game.
+  function buildBoardDOM() {
+    boardEl.innerHTML = '';
+    colHoverLayer.innerHTML = '';
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        cell.addEventListener('click', () => handleColumnClick(c));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    for (let c = 0; c < COLS; c++) {
+      const hover = document.createElement('div');
+      hover.className = 'col-hover';
+      hover.dataset.col = c;
+      hover.addEventListener('mouseenter', () => setSelectedCol(c));
+      hover.addEventListener('click', () => handleColumnClick(c));
+      colHoverLayer.appendChild(hover);
+    }
+  }
+
+  // ---------- Rendering ----------
+  function render(animateCell) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = boardEl.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+        cell.innerHTML = '';
+        const val = board[r][c];
+        if (val !== EMPTY) {
+          const disc = document.createElement('div');
+          disc.className = 'disc ' + (val === RED ? 'red' : 'yellow');
+          if (animateCell && animateCell.row === r && animateCell.col === c) {
+            disc.classList.add('dropping');
+          }
+          cell.appendChild(disc);
+        }
+      }
+    }
+    updateHoverHighlight();
+    updateTurnIndicator();
+    moveCountEl.textContent = moveCount;
+  }
+
+  function updateHoverHighlight() {
+    const hovers = colHoverLayer.querySelectorAll('.col-hover');
+    hovers.forEach(h => {
+      const c = parseInt(h.dataset.col, 10);
+      h.classList.toggle('active', c === selectedCol && !gameOver);
+    });
+  }
+
+  function updateTurnIndicator() {
+    if (gameOver) return;
+    const isRed = currentPlayer === RED;
+    turnTextEl.textContent = (isRed ? "Red's" : "Yellow's") + ' Turn';
+    turnDiscEl.style.background = isRed
+      ? 'radial-gradient(circle at 35% 30%, var(--red-1), var(--red-2))'
+      : 'radial-gradient(circle at 35% 30%, var(--yellow-1), var(--yellow-2))';
+  }
+
+  function setSelectedCol(c) {
+    selectedCol = c;
+    updateHoverHighlight();
+  }
+
+  // ---------- Move Handling ----------
+  function findLowestEmptyRow(col) {
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (board[r][col] === EMPTY) return r;
+    }
+    return -1; // column full
+  }
+
+  function handleColumnClick(col) {
+    if (gameOver) return;
+    setSelectedCol(col);
+    dropPiece(col);
+  }
+
+  function dropPiece(col) {
+    if (gameOver) return;
+
+    const row = findLowestEmptyRow(col);
+    if (row === -1) {
+      // Column full - prevent move
+      playInvalidSound();
+      flashFullColumn(col);
+      return;
+    }
+
+    board[row][col] = currentPlayer;
+    moveCount++;
+    playDropSound();
+    render({ row, col });
+
+    // Check win
+    const winCells = checkWin(row, col);
+    if (winCells) {
+      gameOver = true;
+      highlightWin(winCells);
+      const winnerName = currentPlayer === RED ? 'Red' : 'Yellow';
+      showMessage((currentPlayer === RED ? '🔴' : '🟡') + ' ' + winnerName + ' Wins!');
+      playWinSound();
+      updateScore(currentPlayer === RED ? 'red' : 'yellow');
+      return;
+    }
+
+    // Check draw
+    if (checkDraw()) {
+      gameOver = true;
+      showMessage("🤝 It's a Draw!");
+      playDrawSound();
+      updateScore('draw');
+      return;
+    }
+
+    // Switch turn
+    currentPlayer = currentPlayer === RED ? YELLOW : RED;
+    updateTurnIndicator();
+  }
+
+  function flashFullColumn(col) {
+    const hover = colHoverLayer.querySelector(`.col-hover[data-col="${col}"]`);
+    if (!hover) return;
+    hover.style.background = 'rgba(255,0,0,0.25)';
+    setTimeout(() => { hover.style.background = ''; }, 250);
+  }
+
+  // ---------- Win Checking ----------
+  // Returns array of {row, col} for the 4 winning cells, or null if no win.
+  function checkWin(lastRow, lastCol) {
+    const player = board[lastRow][lastCol];
+    const directions = [
+      { dr: 0, dc: 1 },   // horizontal
+      { dr: 1, dc: 0 },   // vertical
+      { dr: 1, dc: 1 },   // diagonal down-right
+      { dr: 1, dc: -1 }   // diagonal down-left
+    ];
+
+    for (const { dr, dc } of directions) {
+      const cells = [{ row: lastRow, col: lastCol }];
+
+      // Walk forward
+      let r = lastRow + dr, c = lastCol + dc;
+      while (inBounds(r, c) && board[r][c] === player) {
+        cells.push({ row: r, col: c });
+        r += dr; c += dc;
+      }
+      // Walk backward
+      r = lastRow - dr; c = lastCol - dc;
+      while (inBounds(r, c) && board[r][c] === player) {
+        cells.push({ row: r, col: c });
+        r -= dr; c -= dc;
+      }
+
+      if (cells.length >= 4) {
+        // Sort along the line and return exactly 4 consecutive winning cells
+        return cells.slice(0, 4);
+      }
+    }
+    return null;
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+  }
+
+  function highlightWin(cells) {
+    cells.forEach(({ row, col }) => {
+      const cell = boardEl.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+      const disc = cell.querySelector('.disc');
+      if (disc) disc.classList.add('win');
+    });
+  }
+
+  // ---------- Draw Checking ----------
+  function checkDraw() {
+    return board[0].every(val => val !== EMPTY);
+  }
+
+  // ---------- Messaging ----------
+  function showMessage(text) {
+    messageBannerEl.textContent = text;
+    messageBannerEl.classList.add('show');
+  }
+
+  function clearMessage() {
+    messageBannerEl.textContent = '';
+    messageBannerEl.classList.remove('show');
+  }
+
+  // ---------- Score Tracking (localStorage) ----------
+  function loadScores() {
+    try {
+      const saved = localStorage.getItem('connectFourScores');
+      if (saved) scores = JSON.parse(saved);
+    } catch (e) { /* ignore corrupt storage */ }
+    renderScores();
+  }
+
+  function saveScores() {
+    try {
+      localStorage.setItem('connectFourScores', JSON.stringify(scores));
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function updateScore(key) {
+    scores[key] = (scores[key] || 0) + 1;
+    saveScores();
+    renderScores();
+  }
+
+  function renderScores() {
+    scoreRedEl.textContent = scores.red || 0;
+    scoreYellowEl.textContent = scores.yellow || 0;
+    scoreDrawEl.textContent = scores.draw || 0;
+  }
+
+  function resetScores() {
+    scores = { red: 0, yellow: 0, draw: 0 };
+    saveScores();
+    renderScores();
+  }
+
+  // ---------- Restart ----------
+  function restartGame() {
+    createBoard();
+    currentPlayer = RED;
+    gameOver = false;
+    moveCount = 0;
+    selectedCol = 3;
+    clearMessage();
+    render();
+  }
+
+  // ---------- Theme ----------
+  function loadTheme() {
+    let theme = 'dark';
+    try {
+      theme = localStorage.getItem('connectFourTheme') || 'dark';
+    } catch (e) { /* ignore */ }
+    applyTheme(theme);
+  }
+
+  function applyTheme(theme) {
+    if (theme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      themeToggle.textContent = '☀️';
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      themeToggle.textContent = '🌙';
+    }
+    try { localStorage.setItem('connectFourTheme', theme); } catch (e) { /* ignore */ }
+  }
+
+  function toggleTheme() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    applyTheme(isLight ? 'dark' : 'light');
+  }
+
+  // ---------- Sound Toggle ----------
+  function toggleSound() {
+    soundOn = !soundOn;
+    soundToggleBtn.textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+  }
+
+  // ---------- Keyboard Support ----------
+  function handleKeydown(e) {
+    if (e.key === 'ArrowLeft') {
+      setSelectedCol((selectedCol - 1 + COLS) % COLS);
+      e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      setSelectedCol((selectedCol + 1) % COLS);
+      e.preventDefault();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      dropPiece(selectedCol);
+      e.preventDefault();
+    }
+  }
+
+  // ---------- Event Listeners ----------
+  restartBtn.addEventListener('click', restartGame);
+  resetScoresBtn.addEventListener('click', resetScores);
+  themeToggle.addEventListener('click', toggleTheme);
+  soundToggleBtn.addEventListener('click', toggleSound);
+  document.addEventListener('keydown', handleKeydown);
+  boardEl.addEventListener('mousemove', (e) => {
+    // fallback: derive column from mouse position over board for smoother hover
+  });
+
+  // ---------- Init ----------
+  function init() {
+    loadTheme();
+    loadScores();
+    createBoard();
+    buildBoardDOM();
+    render();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
